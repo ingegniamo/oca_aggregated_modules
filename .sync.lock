@@ -1,7 +1,6 @@
 account-payment 8b4bde6b7664d945fc630b4b42afc522c456c8b5 *
 account-financial-reporting cb29a0138464ee2d0fb5cce410059b72b94a9e7d *
 commission 6b493c9754720631f51e6f95f0ef5dc2b94764cd *
-account-financial-tools 0572ec7ee2427a5bff90ffe82e7f526d6d5c7283 *
 stock-logistics-warehouse c2fc6261228e444730ab08fcfdcf5ff285f601f5 *
 server-ux 0e1041b9820b85ddf10db9aec063e05470251607 *
 server-tools 27f05b895d660fb0c4ca2e0326ed64dc651db5c9 *
@@ -11,3 +10,4 @@ multi-company 6a3e1a43597d13727bc818bd8a1c402648773d79 *
 partner-contact d898c9a0e9cab47684c97203d885189d4067222f *
 reporting-engine e3ff054665ba0f2b2a4cc8acccb07330596f1853 *
 stock-logistics-workflow 6794e32ce66efd24bb7d98d05c1adb9927fc4879 *
+account-financial-tools a7d43498d330100f7f10f40da91685ed4dfe4c00 *
