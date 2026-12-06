@@ -1,6 +1,5 @@
 account-financial-reporting cb29a0138464ee2d0fb5cce410059b72b94a9e7d *
 commission 6b493c9754720631f51e6f95f0ef5dc2b94764cd *
-server-ux 0e1041b9820b85ddf10db9aec063e05470251607 *
 server-tools 27f05b895d660fb0c4ca2e0326ed64dc651db5c9 *
 product-attribute 6853168791a3179ba0c9a38272a6786f0bede9ae *
 web 67f675f05737dbba60329b1b82e0d4851f199cf8 *
@@ -11,3 +10,4 @@ account-financial-tools a7d43498d330100f7f10f40da91685ed4dfe4c00 *
 reporting-engine 71aa84ad2c189a519cc3bd8d3a7e2d3845ce2a03 *
 stock-logistics-warehouse 5dc1ab9b004a12ed1d1d412276209c74880e9bf8 *
 account-payment 12a3d1dbb0ce40951516dd3984d0ee91e893c889 *
+server-ux c9cc33ab16efca46d12ad9941d11d62323695e31 *
