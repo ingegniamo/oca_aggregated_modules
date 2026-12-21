@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <!-- Copyright 2016 Jairo Llopis - Tecnativa
      Copyright 2025 Víctor Martínez - Tecnativa
      License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
@@ -17,7 +17,7 @@
                     type="action"
                     string="Update chart of accounts"
                     class="btn-secondary ps-2 mt-3 w-100"
-                    icon="fa-refresh"
+                    icon="refresh"
                     context="{'default_company_id': company_id}"
                     invisible="not has_chart_of_accounts"
                 />

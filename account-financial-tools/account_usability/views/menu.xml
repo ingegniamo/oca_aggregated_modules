@@ -6,7 +6,7 @@ License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 -->
 <odoo>
     <!-- Rename groups to fit with EE naming 'Billing' -> 'Accounting' -->
-    <record id="menu_finance" model="ir.ui.menu">
+    <record id="account.menu_finance" model="ir.ui.menu">
         <field name="name">Accounting</field>
     </record>
 
@@ -15,12 +15,5 @@ License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
         name="Bank and Cash"
         parent="account.menu_finance_entries"
         sequence="15"
-    />
-    <menuitem
-        id="menu_account_coa_settings"
-        sequence="200"
-        name="Templates"
-        parent="account.menu_finance_configuration"
-        groups="base.group_no_one"
     />
 </odoo>

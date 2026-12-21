@@ -4,4 +4,4 @@
 - Álvaro Trius \<<alvaro.trius@forgeflow.com>\>
 - \[APSL-Nagarro\](<https://apsl.tech>):
   - Antoni Marroig \<<amarroig@apsl.net>\>
-- Michael Tietz (MT Software) \<<mtietz@mt-software.de>\>
+- Rémi - Le Filement \<<https://le-filament.com>\>
