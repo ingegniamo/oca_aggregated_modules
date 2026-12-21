@@ -1,22 +1,14 @@
 # License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl).
 
-from odoo.tests.common import new_test_user
-
 from odoo.addons.base.tests.common import BaseCommon
 
 
 class TestProductCode(BaseCommon):
+    _test_user_groups = ("product.group_product_manager",)
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        # Test with the lowest permissions needed to create products
-        cls.env = cls.env(
-            user=new_test_user(
-                cls.env,
-                login="product_code_mandatory_user",
-                groups="base.group_user,product.group_product_manager",
-            )
-        )
         cls.product_model = cls.env["product.product"]
         cls.template_model = cls.env["product.template"]
         cls.product = cls.product_model.create({"name": "Test Product Code"})
