@@ -30,7 +30,7 @@ class ResPartner(models.Model):
 
     # @api.depends(lambda self: self._get_fields_depend_firstname_lastname_required())
     def _compute_firstname_lastname_required(self):
-        for partner in self.filtered(lambda x: x.is_company or not x.type == "contact"):
+        for partner in self.filtered(lambda x: x.is_company or x.type != "contact"):
             partner.firstname_required = False
             partner.lastname_required = False
 
@@ -59,9 +59,7 @@ class ResPartner(models.Model):
         created_partners = self.browse()
         for vals in vals_list:
             partner_context = dict(self.env.context)
-            is_company = vals.get("company_type") == "company" or vals.get(
-                "is_company", False
-            )
+            is_company = self._get_is_company_from_vals(vals)
             if not is_company and self.name_fields_in_vals(vals) and "name" in vals:
                 del vals["name"]
                 partner_context.pop("default_name", None)
@@ -72,17 +70,6 @@ class ResPartner(models.Model):
                     inverted = self._get_inverse_name(
                         self._get_whitespace_cleaned_name(name), is_company
                     )
-                    # Fall back to the email when the split yields no usable
-                    # parts but an email is available (e.g. a partner created
-                    # with an empty ``name`` and an ``email``). Normal input
-                    # keeps the inverse split, and the core name constraint still
-                    # rejects records with neither name nor email.
-                    if (
-                        not inverted.get("lastname")
-                        and not inverted.get("firstname")
-                        and vals.get("email")
-                    ):
-                        inverted["lastname"] = vals["email"]
                     for key, value in inverted.items():
                         if (
                             "name" in vals
@@ -100,38 +87,53 @@ class ResPartner(models.Model):
             ).create([vals])
         return created_partners
 
-    def get_extra_default_copy_values(self, default=None):
+    @api.model
+    def _get_is_company_from_vals(self, vals):
+        """Since Odoo 20.0, ``is_company`` can not be set anymore: it is computed
+        by ``_compute_is_company``, which localizations may override (e.g. a partner
+        is a company if it is its own commercial entity and has a Tax ID).
+
+        Compute it on a new record built from ``vals`` and the context defaults, so
+        names are split the same way as once the partner is saved. *2many fields
+        and readonly computed fields (like ``is_company`` itself, which is always
+        recomputed on creation) are left out.
+        """
+        values = {
+            key[8:]: value
+            for key, value in self.env.context.items()
+            if key.startswith("default_")
+        }
+        values.update(vals)
+        values = {
+            name: value
+            for name, value in values.items()
+            if name in self._fields
+            and self._fields[name].type not in ("one2many", "many2many")
+            and not (self._fields[name].compute and self._fields[name].readonly)
+        }
+        return (
+            self.with_context(partner_firstname_guessing_is_company=True)
+            .new(values)
+            .is_company
+        )
+
+    def get_extra_default_copy_values(self):
         """Method to add '(copy)' suffix to lastname or firstname, depending on name
         order configuration.
         """
-        default = default or {}
-        if default.get("name"):
-            values = self._get_inverse_name(default["name"], self.is_company)
-        else:
-            values = {
-                "firstname": default.get("firstname", self.firstname) or "",
-                "lastname": default.get("lastname", self.lastname) or "",
+        if self._get_names_order() == "first_last":
+            return {
+                "lastname": self.env._("%s (copy)", self.lastname)
+                if self.lastname
+                else self.env._("(copy)")
             }
-            if self._get_names_order() == "first_last":
-                if not default.get("lastname"):
-                    values["lastname"] = (
-                        self.env._("%s (copy)", values["lastname"])
-                        if values["lastname"]
-                        else self.env._("(copy)")
-                    )
-            else:
-                if not default.get("firstname"):
-                    values["firstname"] = (
-                        self.env._("%s (copy)", values["firstname"])
-                        if values["firstname"]
-                        else self.env._("(copy)")
-                    )
-            values["name"] = self._get_computed_name(
-                values["lastname"], values["firstname"]
-            )
-        return values
+        return {
+            "firstname": self.env._("%s (copy)", self.firstname)
+            if self.firstname
+            else self.env._("(copy)")
+        }
 
-    def copy_data(self, default=None):
+    def copy(self, default=None):
         """Ensure partners are copied right.
 
         Odoo adds ``(copy)`` to the end of :attr:`~.name`, but that would get
@@ -139,11 +141,13 @@ class ResPartner(models.Model):
         and lastname fields.
         """
         default = default or {}
-        vals_list = super().copy_data(default=default)
-        return [
-            dict(vals, **partner.get_extra_default_copy_values(default))
-            for partner, vals in zip(self, vals_list, strict=False)
-        ]
+        records = self.browse()
+        for record in self:
+            extra_default_values = record.get_extra_default_copy_values()
+            records |= super(ResPartner, record.with_context(copy=True)).copy(
+                default | extra_default_values
+            )
+        return records
 
     @api.depends("firstname", "lastname")
     def _compute_name(self):
@@ -172,7 +176,7 @@ class ResPartner(models.Model):
         NOTE:
         Field write order matters here. Each assignment triggers ``write()`` and
         ``_check_name``. Writing falsy values first can cause transient
-        ``EmptyNamesError`` and previously made the ``mail`` module fail to install
+        ``ValidationError`` and previously made the ``mail`` module fail to install
         unless it was installed before ``partner_firstname``.
 
         We therefore use update() to prevent this issue.

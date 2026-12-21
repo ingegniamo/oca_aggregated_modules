@@ -8,17 +8,17 @@ To have more accurate results, remove the ``mail`` module before testing.
 
 from psycopg2 import IntegrityError
 
+from odoo.exceptions import ValidationError
 from odoo.tests import TransactionCase
 from odoo.tools import mute_logger
-
-from .. import exceptions as ex
 
 
 class CompanyCase(TransactionCase):
     """Test ``res.partner`` when it is a company."""
 
     model = "res.partner"
-    context = {"default_is_company": True}
+    # Since Odoo 20.0, a partner is a company when it has a Tax ID
+    context = {"default_vat": "BE0477472701"}
     exception = IntegrityError
 
     def tearDown(self):
@@ -42,8 +42,8 @@ class CompanyCase(TransactionCase):
 class PersonCase(CompanyCase):
     """Test ``res.partner`` when it is a person."""
 
-    context = {"default_is_company": False, "default_type": "contact"}
-    exception = ex.EmptyNamesError
+    context = {"default_type": "contact"}
+    exception = ValidationError
 
 
 class AddressCase(TransactionCase):
@@ -63,40 +63,34 @@ class AddressCase(TransactionCase):
         )
 
 
-class EmptyNameWithEmailCase(TransactionCase):
-    """A partner created with an empty name but an email uses the email.
+class ErrorMessageCase(TransactionCase):
+    """Test the message of the error raised when names are missing."""
 
-    The inverse split returns no name parts when ``name`` is empty. When an
-    email is available, the email becomes the lastname. Contacts with neither
-    name nor email are still rejected by the core name constraint.
-    """
-
-    def test_create_empty_name_with_email(self):
-        """Empty ``name`` plus an ``email`` falls back to the email."""
-        partner = self.env["res.partner"].create(
-            {"type": "contact", "name": "", "email": "only.email@example.com"}
+    def setUp(self):
+        super().setUp()
+        self.env["ir.config_parameter"].sudo().set_str(
+            "partner_firstname.required_fields", "firstname_lastname"
         )
-        self.assertTrue(partner.exists())
-        self.assertEqual(partner.lastname, "only.email@example.com")
 
-    def test_create_empty_name_no_email(self):
-        """Empty ``name`` and no ``email`` still raises."""
-        with self.assertRaises(IntegrityError), mute_logger("odoo.sql_db"):
-            self.env["res.partner"].create({"type": "contact", "name": ""})
+    def _create_error(self, vals):
+        model = self.env["res.partner"].with_context(default_type="contact")
+        with self.assertRaises(ValidationError) as error:
+            model.create(vals)
+        return error.exception.args[0]
 
-    def test_name_create_bare_email(self):
-        """``name_create`` with a bare email uses the email (regression)."""
-        partner_id, _display = self.env["res.partner"].name_create("user@example.com")
-        partner = self.env["res.partner"].browse(partner_id)
-        self.assertEqual(partner.email, "user@example.com")
-        self.assertEqual(partner.lastname, "user@example.com")
+    def test_error_message_missing_firstname(self):
+        """The message names the missing first name."""
+        message = self._create_error({"name": "Perico"})
+        self.assertIn("First name is required.", message)
 
-    def test_name_create_formatted_email(self):
-        """``name_create`` with ``Name <email>`` keeps the split (regression)."""
-        partner_id, _display = self.env["res.partner"].name_create(
-            "Mario Rossi <mario.rossi@example.com>"
-        )
-        partner = self.env["res.partner"].browse(partner_id)
-        self.assertEqual(partner.email, "mario.rossi@example.com")
-        self.assertEqual(partner.firstname, "Mario")
-        self.assertEqual(partner.lastname, "Rossi")
+    def test_error_message_missing_lastname(self):
+        """The message names the missing last name."""
+        message = self._create_error({"firstname": "Perico"})
+        self.assertIn("Last name is required.", message)
+
+    def test_error_message_no_name(self):
+        """Without any name, the default message is kept."""
+        partner = self.env["res.partner"].create({"name": "Fïrst Läst"})
+        with self.assertRaises(ValidationError) as error:
+            partner.write({"firstname": False, "lastname": False})
+        self.assertIn("No name is set.", error.exception.args[0])
