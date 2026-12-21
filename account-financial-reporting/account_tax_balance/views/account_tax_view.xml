@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <!-- Copyright 2016 Lorenzo Battistini - Agile Business Group
      Copyright 2016 Antonio Espinosa <antonio.espinosa@tecnativa.com>
      License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl). -->
@@ -16,42 +16,42 @@
                     type="object"
                     name="view_tax_regular_lines"
                     title="View tax regular lines"
-                    icon="fa-search-plus"
+                    icon="zoom_in"
                 />
                 <field name="base_balance_regular" sum="Base Total" />
                 <button
                     type="object"
                     name="view_base_regular_lines"
                     title="View base regular lines"
-                    icon="fa-search-plus"
+                    icon="zoom_in"
                 />
                 <field name="balance_refund" sum="Total" />
                 <button
                     type="object"
                     name="view_tax_refund_lines"
                     title="View tax refund lines"
-                    icon="fa-search-plus"
+                    icon="zoom_in"
                 />
                 <field name="base_balance_refund" sum="Base Total" />
                 <button
                     type="object"
                     name="view_base_refund_lines"
                     title="View base refund lines"
-                    icon="fa-search-plus"
+                    icon="zoom_in"
                 />
                 <field name="balance" sum="Total" />
                 <button
                     type="object"
                     name="view_tax_lines"
                     title="View tax lines"
-                    icon="fa-search-plus"
+                    icon="zoom_in"
                 />
                 <field name="base_balance" sum="Base Total" />
                 <button
                     type="object"
                     name="view_base_lines"
                     title="View base lines"
-                    icon="fa-search-plus"
+                    icon="zoom_in"
                 />
             </list>
         </field>

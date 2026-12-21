@@ -1,15 +1,11 @@
 [project]
 name = "odoo-addons-oca-account-financial-reporting"
-version = "19.0.20261007.0"
+version = "20.0.20261117.0"
 dependencies = [
-    "odoo-addon-account_ebitda_report==19.0.*",
-    "odoo-addon-account_financial_report==19.0.*",
-    "odoo-addon-account_tax_balance==19.0.*",
-    "odoo-addon-mis_builder_cash_flow==19.0.*",
-    "odoo-addon-partner_statement==19.0.*",
+    "odoo-addon-account_tax_balance==20.0.*",
 ]
 classifiers=[
     "Programming Language :: Python",
     "Framework :: Odoo",
-    "Framework :: Odoo :: 19.0",
+    "Framework :: Odoo :: 20.0",
 ]
