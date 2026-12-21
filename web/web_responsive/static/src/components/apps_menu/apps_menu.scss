@@ -32,18 +32,13 @@
     max-height: calc(var(--vh100, 100vh) - #{$o-navbar-height});
     max-height: calc(100dvh - #{$o-navbar-height});
     position: fixed;
-    margin: 0;
+    margin: $o-navbar-padding-v 0 0;
     width: 100vw;
     z-index: 1000;
     left: 0 !important;
 }
 
 .o_apps_menu_opened .o_main_navbar {
-    // Odoo makes the navbar sticky when installed as an app (display-mode:
-    // standalone), so it becomes a stacking context and the apps menu inside
-    // it would be painted under the positioned elements of the current view
-    z-index: 1030;
-
     .o_menu_brand,
     .o_menu_sections {
         display: none !important;
@@ -63,7 +58,12 @@
         border: unset;
         outline: unset;
         margin-right: 0.25rem;
-        min-height: $o-navbar-height;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        // Extend the button through the navbar's vertical padding.
+        margin-top: -$o-navbar-padding-v;
+        margin-bottom: -$o-navbar-padding-v;
         height: $o-navbar-height;
         width: $o-navbar-height;
         color: $o-navbar-brand-color;

@@ -1,10 +1,14 @@
-import {Component, onWillRender, onWillUpdateProps, useState} from "@odoo/owl";
+import {Component, signal} from "@odoo/owl";
 import {ActionDialog} from "@web/webclient/actions/action_dialog";
 import {Dialog} from "@web/core/dialog/dialog";
 import {SelectCreateDialog} from "@web/views/view_dialogs/select_create_dialog";
+import {browser} from "@web/core/browser/browser";
 import {patch} from "@web/core/utils/patch";
 import {useService} from "@web/core/utils/hooks";
-import {browser} from "@web/core/browser/browser";
+import {useSubEnv} from "@web/owl2/utils";
+
+const STORAGE_KEY = "odoo.web_dialog_size.value";
+const LAST_SERVER_KEY = "odoo.web_dialog_size.last_server_value";
 
 /**
  * Resizing a list column by hand fixes the width of the table and its parent in
@@ -29,186 +33,59 @@ function resetListColumnWidths(el) {
 }
 
 export class ExpandButton extends Component {
-    setup() {
-        this.original_size = this.props.getoriginalsize
-            ? this.props.getoriginalsize()
-            : this.props.getsize() !== "dialog_full_screen"
-              ? this.props.getsize()
-              : Dialog.defaultProps.size;
-        // The props never change, so the dialog rendering does not render
-        // this button again: keep the size in its own state to switch icons
-        this.state = useState({size: this.props.getsize()});
-        // The dialog may be resized from outside the button, e.g. when the
-        // default maximize setting is applied once the server answers
-        onWillUpdateProps((nextProps) => {
-            this.state.size = nextProps.size;
-        });
+    static template = "web_dialog_size.ExpandButton";
+    static propsSchema = {};
+
+    get maximized() {
+        return this.env.webDialogSize.maximized();
     }
 
-    setSize(size) {
-        this.props.setsize(size);
-        this.state.size = size;
-    }
-
-    dialog_button_extend(ev) {
+    toggle(ev) {
         resetListColumnWidths(ev.currentTarget);
-        this.setSize("dialog_full_screen");
-        browser.localStorage.setItem("odoo.web_dialog_size.value", "true");
-    }
-
-    dialog_button_restore(ev) {
-        resetListColumnWidths(ev.currentTarget);
-        this.setSize(this.original_size);
-        browser.localStorage.setItem("odoo.web_dialog_size.value", "false");
+        const maximized = !this.maximized;
+        this.env.webDialogSize.maximized.set(maximized);
+        browser.localStorage.setItem(STORAGE_KEY, String(maximized));
     }
 }
 
-ExpandButton.template = "web_dialog_size.ExpandButton";
-
 patch(Dialog.prototype, {
     setup() {
-        this.originalSize = this.props.size;
-        this._parentSize = this.props.size;
         super.setup();
-        this.setSize = this.setSize.bind(this);
-        this.getSize = this.getSize.bind(this);
-        this.getOriginalSize = this.getOriginalSize.bind(this);
-
-        const storedValue = browser.localStorage.getItem("odoo.web_dialog_size.value");
-        const lastServerValue = browser.localStorage.getItem(
-            "odoo.web_dialog_size.last_server_value"
-        );
-
-        if (storedValue === "true") {
-            this._forcedSize = "dialog_full_screen";
-            this.props.size = "dialog_full_screen";
-        }
+        const storedValue = browser.localStorage.getItem(STORAGE_KEY);
+        const lastServerValue = browser.localStorage.getItem(LAST_SERVER_KEY);
+        this.maximized = signal(storedValue === "true");
+        // Components rendered in the dialog slots (e.g. the header button) inherit it
+        useSubEnv({webDialogSize: {maximized: this.maximized}});
 
         const orm = useService("orm");
-        orm.call("ir.config_parameter", "get_web_dialog_size_config")
-            .then((r) => {
-                const serverValue = String(Boolean(r.default_maximize));
-                if (serverValue !== lastServerValue) {
-                    browser.localStorage.setItem(
-                        "odoo.web_dialog_size.last_server_value",
-                        serverValue
-                    );
-
-                    if (storedValue === null || storedValue === lastServerValue) {
-                        browser.localStorage.setItem(
-                            "odoo.web_dialog_size.value",
-                            serverValue
-                        );
-                        if (serverValue === "true") {
-                            this.setSize("dialog_full_screen");
-                        } else if (this._forcedSize === "dialog_full_screen") {
-                            this.setSize(this.originalSize || Dialog.defaultProps.size);
-                        }
-                    }
-                }
-            })
-            .catch(() => {
-                // Session likely expired → ignore
-            });
-
-        onWillUpdateProps((nextProps) => {
-            // A size coming from the parent (e.g. the expand button of a
-            // SelectCreateDialog, which wraps this dialog) replaces the forced
-            // one. Otherwise the dialog could never leave its forced size.
-            if (nextProps.size !== this._parentSize) {
-                this._parentSize = nextProps.size;
-                if (this._forcedSize) {
-                    this._forcedSize = nextProps.size;
+        orm.call("ir.config_parameter", "get_web_dialog_size_config").then((r) => {
+            const serverValue = String(Boolean(r.default_maximize));
+            if (serverValue !== lastServerValue) {
+                browser.localStorage.setItem(LAST_SERVER_KEY, serverValue);
+                if (storedValue === null || storedValue === lastServerValue) {
+                    browser.localStorage.setItem(STORAGE_KEY, serverValue);
+                    this.maximized.set(serverValue === "true");
                 }
             }
         });
-
-        onWillRender(() => {
-            if (this._forcedSize && this.props.size !== this._forcedSize) {
-                this.props.size = this._forcedSize;
-            }
-        });
     },
 
-    setSize(size) {
-        this._forcedSize = size;
-        this.props.size = size;
-        this.render();
-    },
-
-    getSize() {
-        return this.props.size;
-    },
-
-    getOriginalSize() {
-        return this.originalSize || Dialog.defaultProps.size;
+    get size() {
+        return this.maximized() ? "fs" : super.size;
     },
 });
 
-patch(SelectCreateDialog.prototype, {
+patch(ActionDialog.prototype, {
     setup() {
-        this.originalSize = this.props.size;
         super.setup();
-        this.setSize = this.setSize.bind(this);
-        this.getSize = this.getSize.bind(this);
-        this.getOriginalSize = this.getOriginalSize.bind(this);
-
-        const storedValue = browser.localStorage.getItem("odoo.web_dialog_size.value");
-        const lastServerValue = browser.localStorage.getItem(
-            "odoo.web_dialog_size.last_server_value"
-        );
-
-        if (storedValue === "true") {
-            this.props.size = "dialog_full_screen";
-        }
-
-        const orm = useService("orm");
-        orm.call("ir.config_parameter", "get_web_dialog_size_config")
-            .then((r) => {
-                const serverValue = String(Boolean(r.default_maximize));
-                if (serverValue !== lastServerValue) {
-                    browser.localStorage.setItem(
-                        "odoo.web_dialog_size.last_server_value",
-                        serverValue
-                    );
-                    if (storedValue === null || storedValue === lastServerValue) {
-                        browser.localStorage.setItem(
-                            "odoo.web_dialog_size.value",
-                            serverValue
-                        );
-                        if (serverValue === "true") {
-                            this.setSize("dialog_full_screen");
-                        } else if (this.props.size === "dialog_full_screen") {
-                            this.setSize(this.originalSize || Dialog.defaultProps.size);
-                        }
-                    }
-                }
-            })
-            .catch(() => {
-                // Session likely expired → ignore
-            });
-    },
-
-    setSize(size) {
-        this.props.size = size;
-        this.render();
-    },
-
-    getSize() {
-        return this.props.size;
-    },
-
-    getOriginalSize() {
-        return this.originalSize || Dialog.defaultProps.size;
+        // Core (mail) adds its own expand button to some action dialogs, with its
+        // own state. This module already provides one for every dialog, so hide it.
+        // Defined on the instance so it wins whatever the patch order is.
+        Object.defineProperty(this, "canExpand", {get: () => false});
     },
 });
 
-Object.assign(ActionDialog.components, {ExpandButton});
-SelectCreateDialog.components = Object.assign(SelectCreateDialog.components || {}, {
-    ExpandButton,
-});
-Dialog.components = Object.assign(Dialog.components || {}, {ExpandButton});
-// Keep Odoo's standard dialog sizes and add the custom maximized size.
-const coreValidateDialogSize = Dialog.props.size.validate;
-Dialog.props.size.validate = (size) =>
-    coreValidateDialogSize(size) || size === "dialog_full_screen";
+// The header template resolves components in the context of the slot owner
+for (const DialogComponent of [Dialog, ActionDialog, SelectCreateDialog]) {
+    DialogComponent.components = {...DialogComponent.components, ExpandButton};
+}

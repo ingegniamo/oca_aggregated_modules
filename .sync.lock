@@ -1,4 +1,3 @@
-web c2ff721b1bf63f9bbfd26758d135653f116ef072 *
 account-financial-reporting f8f25b2ad59940ac487eb89869109164e40416ff *
 account-financial-tools 99a21ac8a2f30fe590ba59d61e812dd499d1ce9d *
 account-payment 05d0f09aef4a828ad038152efc297cfb677281c1 *
@@ -11,3 +10,4 @@ server-tools de5fe467f9550712deeadcf9be6736abd5fecfb0 *
 server-ux aaf46cb05ee11e278924a72cdc6dab39c6fa489b *
 stock-logistics-warehouse 5f43e9e50415a37e59480d34ed0d541c5e93fd4d *
 stock-logistics-workflow 5814e94df86b525acfc2caf879895f6199431928 *
+web 0f357fb18d07b5047465fa2a1045dc0642dcab61 *
