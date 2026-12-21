@@ -76,7 +76,7 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
     def setUpClass(cls, chart_template_ref=None):
         super().setUpClass()
         cls.setup_chart_template(chart_template_ref)
-        for _, i in cls.company_data.items():
+        for i in cls.company_data.values():
             if "type" in i and i.type == "product":
                 cls._update_product_qty(i)
         cls.prod_order = cls.company_data["product_order_no"]
@@ -98,8 +98,10 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
             '"nothing to invoice" after invoicing',
         )
         pick_1 = self.so.picking_ids.filtered(
-            lambda x: x.picking_type_code == "outgoing"
-            and x.state in ("confirmed", "assigned", "partially_available")
+            lambda x: (
+                x.picking_type_code == "outgoing"
+                and x.state in ("confirmed", "assigned", "partially_available")
+            )
         )
         pick_1.move_line_ids.write({"quantity": 1})
         action_data = pick_1.button_validate()
@@ -129,8 +131,10 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
         )
 
         pick_2 = self.so.picking_ids.filtered(
-            lambda x: x.picking_type_code == "outgoing"
-            and x.state in ("confirmed", "assigned", "partially_available")
+            lambda x: (
+                x.picking_type_code == "outgoing"
+                and x.state in ("confirmed", "assigned", "partially_available")
+            )
         )
         pick_2.move_ids.write({"to_refund": False})
         pick_2.move_line_ids.write({"quantity": 1})
@@ -208,8 +212,10 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
 
     def test_return_picking_to_refund(self):
         pick_1 = self.so.picking_ids.filtered(
-            lambda x: x.picking_type_code == "outgoing"
-            and x.state in ("confirmed", "assigned", "partially_available")
+            lambda x: (
+                x.picking_type_code == "outgoing"
+                and x.state in ("confirmed", "assigned", "partially_available")
+            )
         )
         pick_1.move_line_ids.write({"quantity": 2})
         pick_1.button_validate()
@@ -224,22 +230,13 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
             pick_1.move_ids.filtered(lambda m: m.product_id == self.prod_del),
         )
         # Create return picking
-        return_form = Form(
-            self.env["stock.return.picking"].with_context(
-                active_id=pick_1.ids[0],
-                active_model="stock.picking",
-            )
-        )
-        return_wiz = return_form.save()
-
+        return_pick = pick_1._create_return()
         # Remove product ordered line
-        return_wiz.product_return_moves.filtered(
-            lambda line: line.product_id == self.prod_order
+        return_pick.move_ids.filtered(
+            lambda m: m.product_id == self.prod_order
         ).unlink()
-        return_wiz.product_return_moves.quantity = 1.0
-        return_wiz.product_return_moves.to_refund = True
-        res = return_wiz.action_create_returns()
-        return_pick = self.env["stock.picking"].browse(res["res_id"])
+        return_pick.move_ids.product_uom_qty = 1.0
+        return_pick.move_ids.to_refund = True
         # Validate picking
         return_pick.move_ids.quantity = 1.0
         return_pick.button_validate()
@@ -251,8 +248,10 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
 
     def test_invoice_refund(self):
         pick_1 = self.so.picking_ids.filtered(
-            lambda x: x.picking_type_code == "outgoing"
-            and x.state in ("confirmed", "assigned", "partially_available")
+            lambda x: (
+                x.picking_type_code == "outgoing"
+                and x.state in ("confirmed", "assigned", "partially_available")
+            )
         )
         pick_1.move_line_ids.write({"quantity": 2})
         pick_1.button_validate()
@@ -289,8 +288,10 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
         picking.
         """
         pick_1 = self.so.picking_ids.filtered(
-            lambda x: x.picking_type_code == "outgoing"
-            and x.state in ("confirmed", "assigned", "partially_available")
+            lambda x: (
+                x.picking_type_code == "outgoing"
+                and x.state in ("confirmed", "assigned", "partially_available")
+            )
         )
         pick_1.move_line_ids.write({"quantity": 2})
         pick_1.button_validate()
@@ -320,8 +321,10 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
         picking.
         """
         pick_1 = self.so.picking_ids.filtered(
-            lambda x: x.picking_type_code == "outgoing"
-            and x.state in ("confirmed", "assigned", "partially_available")
+            lambda x: (
+                x.picking_type_code == "outgoing"
+                and x.state in ("confirmed", "assigned", "partially_available")
+            )
         )
         pick_1.move_line_ids.write({"quantity": 2})
         pick_1.button_validate()
@@ -338,8 +341,10 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
 
     def test_return_and_invoice_refund(self):
         pick_1 = self.so.picking_ids.filtered(
-            lambda x: x.picking_type_code == "outgoing"
-            and x.state in ("confirmed", "assigned", "partially_available")
+            lambda x: (
+                x.picking_type_code == "outgoing"
+                and x.state in ("confirmed", "assigned", "partially_available")
+            )
         )
         pick_1.move_line_ids.write({"quantity": 2})
         pick_1.button_validate()
@@ -354,21 +359,13 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
             pick_1.move_ids.filtered(lambda m: m.product_id == self.prod_del),
         )
         # Create return picking
-        return_form = Form(
-            self.env["stock.return.picking"].with_context(
-                active_id=pick_1.ids[0],
-                active_model="stock.picking",
-            )
-        )
-        return_wiz = return_form.save()
+        return_pick = pick_1._create_return()
         # Remove product ordered line
-        return_wiz.product_return_moves.filtered(
-            lambda line: line.product_id == self.prod_order
+        return_pick.move_ids.filtered(
+            lambda m: m.product_id == self.prod_order
         ).unlink()
-        return_wiz.product_return_moves.quantity = 1.0
-        return_wiz.product_return_moves.to_refund = True
-        res = return_wiz.action_create_returns()
-        return_pick = self.env["stock.picking"].browse(res["res_id"])
+        return_pick.move_ids.product_uom_qty = 1.0
+        return_pick.move_ids.to_refund = True
         # Validate picking
         return_pick.move_ids.quantity = 1.0
         return_pick.button_validate()
@@ -400,8 +397,10 @@ class TestStockPickingInvoiceLink(TestSaleCommon):
         invoice = so._create_invoices()
         # Validate shipment
         picking = so.picking_ids.filtered(
-            lambda x: x.picking_type_code == "outgoing"
-            and x.state in ("confirmed", "assigned")
+            lambda x: (
+                x.picking_type_code == "outgoing"
+                and x.state in ("confirmed", "assigned")
+            )
         )
         # Force to_refund to False to simulate a delivery
         picking.move_ids.write({"to_refund": False})

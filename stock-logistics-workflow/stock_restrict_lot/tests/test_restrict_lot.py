@@ -1,13 +1,14 @@
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/agpl).
 
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests import Form
 from odoo.tools import mute_logger
 
 from odoo.addons.base.tests.common import BaseCommon
 
 
 class TestRestrictLot(BaseCommon):
+    _test_user_groups = ("stock.group_stock_manager",)
+
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -51,7 +52,7 @@ class TestRestrictLot(BaseCommon):
                 "location_id": self.stock_loc.id,
                 "location_dest_id": self.output_loc.id,
                 "product_uom_qty": 1,
-                "product_uom": self.product.uom_id.id,
+                "uom_id": self.product.uom_id.id,
                 "procure_method": "make_to_order",
                 "warehouse_id": self.warehouse.id,
                 "route_ids": [(6, 0, self.warehouse.delivery_route_id.ids)],
@@ -75,7 +76,7 @@ class TestRestrictLot(BaseCommon):
                 "product_id": self.product.id,
                 "location_id": self.customer_loc.id,
                 "product_uom_qty": 1,
-                "product_uom": self.product.uom_id.id,
+                "uom_id": self.product.uom_id.id,
                 "picking_type_id": self.warehouse.out_type_id.id,
                 "location_dest_id": self.output_loc.id,
                 "procure_method": "make_to_order",
@@ -93,7 +94,7 @@ class TestRestrictLot(BaseCommon):
                 "location_id": self.stock_loc.id,
                 "location_dest_id": self.output_loc.id,
                 "product_uom_qty": 1,
-                "product_uom": self.product.uom_id.id,
+                "uom_id": self.product.uom_id.id,
                 "procure_method": "make_to_order",
                 "warehouse_id": self.warehouse.id,
                 "route_ids": [(6, 0, self.warehouse.delivery_route_id.ids)],
@@ -111,7 +112,7 @@ class TestRestrictLot(BaseCommon):
                 "location_id": self.stock_loc.id,
                 "location_dest_id": self.output_loc.id,
                 "product_uom_qty": 2,
-                "product_uom": self.product.uom_id.id,
+                "uom_id": self.product.uom_id.id,
                 "procure_method": "make_to_stock",
                 "warehouse_id": self.warehouse.id,
                 "route_ids": [(6, 0, self.warehouse.delivery_route_id.ids)],
@@ -138,6 +139,34 @@ class TestRestrictLot(BaseCommon):
         )
         quant.action_apply_inventory()
 
+    def test_set_quantity_with_quants_of_other_lots(self):
+        """Setting the quantity of a move from a location that bypasses
+        reservation must not fail because of quants of other lots."""
+        lot2 = self.env["stock.lot"].create(
+            {
+                "name": "lot2",
+                "product_id": self.product.id,
+                "company_id": self.warehouse.company_id.id,
+            }
+        )
+        self._update_product_stock(1, self.lot.id, location=self.customer_loc)
+        self._update_product_stock(1, lot2.id, location=self.customer_loc)
+        move = self.env["stock.move"].create(
+            {
+                "product_id": self.product.id,
+                "location_id": self.customer_loc.id,
+                "location_dest_id": self.stock_loc.id,
+                "product_uom_qty": 1,
+                "uom_id": self.product.uom_id.id,
+                "restrict_lot_id": lot2.id,
+            }
+        )
+        move._action_confirm()
+        move.quantity = 0
+        move.quantity = 1
+        self.assertEqual(move.move_line_ids.lot_id, lot2)
+        self.assertEqual(move.quantity, 1)
+
     def test_02_move_restrict_lot_reservation(self):
         lot2 = self.env["stock.lot"].create(
             {
@@ -154,7 +183,7 @@ class TestRestrictLot(BaseCommon):
                 "location_id": self.warehouse.lot_stock_id.id,
                 "location_dest_id": self.customer_loc.id,
                 "product_uom_qty": 1,
-                "product_uom": self.product.uom_id.id,
+                "uom_id": self.product.uom_id.id,
                 "warehouse_id": self.warehouse.id,
                 "restrict_lot_id": self.lot.id,
             }
@@ -246,8 +275,9 @@ class TestRestrictLot(BaseCommon):
             move_lines, expect_lot, expect_from_location, expect_reserved_qty
         ):
             concern_move_line = move_lines.filtered(
-                lambda mov: mov.lot_id == expect_lot
-                and mov.location_id == expect_from_location
+                lambda mov: (
+                    mov.lot_id == expect_lot and mov.location_id == expect_from_location
+                )
             )
             self.assertEqual(len(concern_move_line), 1)
             self.assertEqual(
@@ -277,14 +307,7 @@ class TestRestrictLot(BaseCommon):
         assert_move_qty_per_lot(delivery.move_ids, self.lot, 15)
         assert_move_qty_per_lot(delivery.move_ids, lot2, 30)
         # Return picking
-        return_picking_form = Form(
-            self.env["stock.return.picking"].with_context(
-                active_ids=pick.ids, active_id=pick.id, active_model=pick._name
-            )
-        )
-        return_picking_form = return_picking_form.save()
-        return_picking_action = return_picking_form.action_create_returns_all()
-        return_pick = self.env["stock.picking"].browse(return_picking_action["res_id"])
+        return_pick = pick._create_return()
         lots = return_pick.move_ids.restrict_lot_id
         self.assertIn(self.lot, lots)
         self.assertIn(lot2, lots)
@@ -297,7 +320,7 @@ class TestRestrictLot(BaseCommon):
                 "location_id": self.stock_loc.id,
                 "location_dest_id": self.customer_loc.id,
                 "product_uom_qty": 1,
-                "product_uom": self.product.uom_id.id,
+                "uom_id": self.product.uom_id.id,
                 "procure_method": "make_to_stock",
                 "warehouse_id": self.warehouse.id,
                 "route_ids": [(6, 0, self.warehouse.delivery_route_id.ids)],
@@ -346,7 +369,7 @@ class TestRestrictLot(BaseCommon):
                 "location_id": self.warehouse.lot_stock_id.id,
                 "location_dest_id": self.customer_loc.id,
                 "product_uom_qty": 1,
-                "product_uom": self.product.uom_id.id,
+                "uom_id": self.product.uom_id.id,
                 "warehouse_id": self.warehouse.id,
                 "restrict_lot_id": self.lot.id,
             }
@@ -356,7 +379,7 @@ class TestRestrictLot(BaseCommon):
                 "move_id": move.id,
                 "product_id": move.product_id.id,
                 "quantity": 1,
-                "product_uom_id": move.product_uom.id,
+                "uom_id": move.uom_id.id,
                 "location_id": move.location_id.id,
                 "location_dest_id": move.location_dest_id.id,
                 "lot_id": lot2.id,

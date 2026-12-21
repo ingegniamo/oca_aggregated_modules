@@ -15,8 +15,22 @@ class ProductProduct(models.Model):
         lot_id = self.env.context.get("lot_id")
         if not lot_id:
             return res
-        domain_quant_loc, domain_move_in_loc, domain_move_out_loc = res
+        (
+            domain_quant_loc,
+            domain_move_in_loc,
+            domain_move_out_loc,
+            domain_move_in_loc_done,
+            domain_move_out_loc_done,
+        ) = res
         lot_domain = Domain("restrict_lot_id", "=", lot_id)
         domain_move_in_loc = domain_move_in_loc & lot_domain
         domain_move_out_loc = domain_move_out_loc & lot_domain
-        return domain_quant_loc, domain_move_in_loc, domain_move_out_loc
+        # The "done" domains are applied on stock.move.line, which has no
+        # restrict_lot_id: they stay as they are.
+        return (
+            domain_quant_loc,
+            domain_move_in_loc,
+            domain_move_out_loc,
+            domain_move_in_loc_done,
+            domain_move_out_loc_done,
+        )
