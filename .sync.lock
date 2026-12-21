@@ -1,6 +1,5 @@
 reporting-engine 8f62a3d52835a88cdb0256660dcd916a7662fe99 *
 stock-logistics-workflow e3cab0003d9338e4318f4e8d61936b293d0099b7 *
-commission 802e7b24d625249ad514aeeff39b9ed7de8923f6 *
 partner-contact f581d8c0d9f1ef7284c80a7dfd4548c2412a0731 *
 web c2ff721b1bf63f9bbfd26758d135653f116ef072 *
 multi-company 7b80d850c5b7f159026204e4b8fe46ad8ad11aff *
@@ -11,3 +10,4 @@ stock-logistics-warehouse 5a0ab87dd16760485df39985b5f3928854370f49 *
 account-financial-reporting f8f25b2ad59940ac487eb89869109164e40416ff *
 account-financial-tools 99a21ac8a2f30fe590ba59d61e812dd499d1ce9d *
 account-payment 05d0f09aef4a828ad038152efc297cfb677281c1 *
+commission 9fa0f9139f700dc569111bf46e1fecbcb37b3a51 *
