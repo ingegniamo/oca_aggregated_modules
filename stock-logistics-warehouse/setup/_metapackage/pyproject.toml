@@ -1,42 +1,14 @@
 [project]
 name = "odoo-addons-oca-stock-logistics-warehouse"
-version = "19.0.20261218.0"
+version = "20.0.20261211.0"
 dependencies = [
-    "odoo-addon-account_move_line_product==19.0.*",
-    "odoo-addon-stock_demand_estimate==19.0.*",
-    "odoo-addon-stock_demand_estimate_matrix==19.0.*",
-    "odoo-addon-stock_external_inventory_report==19.0.*",
-    "odoo-addon-stock_external_inventory_report_queue==19.0.*",
-    "odoo-addon-stock_inventory==19.0.*",
-    "odoo-addon-stock_inventory_discrepancy==19.0.*",
-    "odoo-addon-stock_inventory_justification==19.0.*",
-    "odoo-addon-stock_inventory_lockdown==19.0.*",
-    "odoo-addon-stock_inventory_lockdown_product==19.0.*",
-    "odoo-addon-stock_location_is_sublocation==19.0.*",
-    "odoo-addon-stock_location_lockdown==19.0.*",
-    "odoo-addon-stock_location_position==19.0.*",
-    "odoo-addon-stock_lot_condition==19.0.*",
-    "odoo-addon-stock_move_location==19.0.*",
-    "odoo-addon-stock_move_quantity_product_uom==19.0.*",
-    "odoo-addon-stock_picking_show_linked==19.0.*",
-    "odoo-addon-stock_picking_supplier_ref==19.0.*",
-    "odoo-addon-stock_picking_type_user_restriction==19.0.*",
-    "odoo-addon-stock_picking_volume==19.0.*",
-    "odoo-addon-stock_putaway_product_template==19.0.*",
-    "odoo-addon-stock_quant_reservation_info==19.0.*",
-    "odoo-addon-stock_secondary_unit==19.0.*",
-    "odoo-addon-stock_vlm_mgmt==19.0.*",
-    "odoo-addon-stock_vlm_mgmt_kardex==19.0.*",
-    "odoo-addon-stock_vlm_mgmt_modula==19.0.*",
-    "odoo-addon-stock_warehouse_calendar==19.0.*",
-    "odoo-addon-stock_warehouse_out_pull==19.0.*",
-    "odoo-addon-stock_warehouse_quarantine_location==19.0.*",
-    "odoo-addon-stock_warehouse_quarantine_location_stock_type==19.0.*",
-    "odoo-addon-stock_warehouse_security==19.0.*",
-    "odoo-addon-stock_warehouse_stock_type==19.0.*",
+    "odoo-addon-stock_demand_estimate==20.0.*",
+    "odoo-addon-stock_location_position==20.0.*",
+    "odoo-addon-stock_warehouse_calendar==20.0.*",
+    "odoo-addon-stock_warehouse_out_pull==20.0.*",
 ]
 classifiers=[
     "Programming Language :: Python",
     "Framework :: Odoo",
-    "Framework :: Odoo :: 19.0",
+    "Framework :: Odoo :: 20.0",
 ]

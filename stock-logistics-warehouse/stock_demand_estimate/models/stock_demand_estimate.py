@@ -2,7 +2,7 @@
 # Copyright 2016 Aleph Objects, Inc. (https://www.alephobjects.com/)
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html).
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
@@ -37,7 +37,7 @@ class StockDemandEstimate(models.Model):
         required=True,
         check_company=True,
     )
-    product_uom_qty = fields.Float(string="Quantity", digits="Product Unit of Measure")
+    product_uom_qty = fields.Float(string="Quantity", digits="Product Unit")
     product_qty = fields.Float(
         string="Quantity (Product UoM)",
         compute="_compute_product_quantity",
@@ -56,7 +56,7 @@ class StockDemandEstimate(models.Model):
 
     @api.depends("manual_duration", "manual_date_from", "manual_date_to")
     def _compute_dates(self):
-        today = date.today()
+        today = fields.Date.today()
         for rec in self:
             rec.date_from = rec.manual_date_from or today
             if rec.manual_date_to:
