@@ -6,10 +6,13 @@
 # flake8: noqa: C901
 
 import ast
+import functools
 import logging
+import operator
 import os
 from copy import deepcopy
 
+import odoorpc
 from lxml import etree
 
 from odoo import fields, models, release
@@ -84,7 +87,7 @@ class UpgradeAnalysis(models.Model):
     def _get_remote_model(self, connection, model):
         self.ensure_one()
         if model == "record":
-            if float(self.config_id.version) < 14.0:
+            if odoorpc.tools.v(self.config_id.version)[0] < 14:
                 return connection.env["openupgrade.record"]
             else:
                 return connection.env["upgrade.record"]
@@ -114,12 +117,12 @@ class UpgradeAnalysis(models.Model):
                 return f"ERROR: could not create migrations directory {full_path}:\n"
         logfile = os.path.join(full_path, filename)
         try:
-            f = open(logfile, "w")
-        except Exception:
-            return f"ERROR: could not open file {logfile} for writing:\n"
-        _logger.debug(f"Writing analysis to {logfile}")
-        f.write(content)
-        f.close()
+            with open(logfile, "w") as f:
+                _logger.debug(f"Writing analysis to {logfile}")
+                f.write(content)
+        except Exception as e:
+            _logger.exception(f"Could not open file {logfile} for writing")
+            return f"ERROR: could not open file {logfile} for writing:\n {e}\n"
         return None
 
     def analyze(self):
@@ -155,17 +158,21 @@ class UpgradeAnalysis(models.Model):
             "domain",
             "definition",
         ]
-        local_xml_records = [
-            {field: record[field] for field in flds}
-            for record in LocalRecord.search([("type", "=", "xmlid")])
-        ]
+        local_xml_records_by_model = {}
+        for record in LocalRecord.search([("type", "=", "xmlid")]):
+            records = local_xml_records_by_model.setdefault(record["model"], [])
+            records.append({field: record[field] for field in flds})
+
+        remote_xml_records_by_model = {}
         remote_xml_record_ids = RemoteRecord.search([("type", "=", "xmlid")])
-        remote_xml_records = [
-            {field: record[field] for field in flds}
-            for record in RemoteRecord.read(remote_xml_record_ids, flds)
-        ]
+        for record in RemoteRecord.read(remote_xml_record_ids, flds):
+            records = remote_xml_records_by_model.setdefault(record["model"], [])
+            records.append({field: record[field] for field in flds})
+
         res_xml, moved_xml_records, renamed_xml_records, modified_xml_records = (
-            compare.compare_xml_sets(remote_xml_records, local_xml_records)
+            compare.compare_xml_sets(
+                remote_xml_records_by_model, local_xml_records_by_model
+            )
         )
 
         # Retrieve model representations and compare
@@ -194,8 +201,12 @@ class UpgradeAnalysis(models.Model):
                 record["module"]
                 for record in remote_records
                 + local_records
-                + remote_xml_records
-                + local_xml_records
+                + functools.reduce(
+                    operator.iadd, remote_xml_records_by_model.values(), []
+                )
+                + functools.reduce(
+                    operator.iadd, local_xml_records_by_model.values(), []
+                )
                 + remote_model_records
                 + local_model_records
             }
@@ -276,13 +287,13 @@ class UpgradeAnalysis(models.Model):
                 moved_xml_records, renamed_xml_records, modified_xml_records
             )
         except Exception as e:
-            _logger.exception(f"Error generating noupdate changes: {e}")
-            general_log += "ERROR: error when generating noupdate changes: {e}\n"
+            _logger.exception("Error generating noupdate changes")
+            general_log += f"ERROR: error when generating noupdate changes: {e}\n"
         no_changes_modules = list(set(no_changes_modules) - set(noupdate_modules))
         try:
             self.generate_module_coverage_file(no_changes_modules)
         except Exception as e:
-            _logger.exception(f"Error generating module coverage file: {e}")
+            _logger.exception("Error generating module coverage file")
             general_log += f"ERROR: error when generating module coverage file: {e}\n"
 
         self.write(
@@ -306,9 +317,9 @@ class UpgradeAnalysis(models.Model):
 
     @staticmethod
     def _get_node_value(element):
-        if "eval" in element.attrib.keys():
+        if "eval" in element.attrib:
             return element.attrib["eval"]
-        if "ref" in element.attrib.keys():
+        if "ref" in element.attrib:
             return element.attrib["ref"]
         if not len(element):
             return element.text
@@ -666,12 +677,12 @@ class UpgradeAnalysis(models.Model):
             )
         ]
 
-        start_version = connection.version
+        start_version = ".".join(map(str, odoorpc.tools.v(connection.version)[:2]))
         end_version = release.major_version
         module_width = 51
         description_width = 49
 
-        all_modules = sorted(list(set(all_remote_modules + all_local_modules)))
+        all_modules = sorted(set(all_remote_modules + all_local_modules))
         module_descriptions = {}
         for module in all_modules:
             status = ""
@@ -691,11 +702,11 @@ class UpgradeAnalysis(models.Model):
                 status = f"Renamed to {compare.apriori.renamed_modules[module]}. "
             elif module in compare.apriori.renamed_modules.values():
                 status = "Renamed from {}. ".format(
-                    [
+                    next(
                         x
                         for x in compare.apriori.renamed_modules
                         if compare.apriori.renamed_modules[x] == module
-                    ][0]
+                    )
                 )
             elif module in no_changes_modules:
                 status += "No DB layout changes. "
@@ -705,11 +716,11 @@ class UpgradeAnalysis(models.Model):
 
         rendered_text = self.env["ir.qweb"]._render(
             "upgrade_analysis.module_coverage",
-            values=dict(
-                start_version=start_version,
-                end_version=end_version,
-                module_descriptions=module_descriptions,
-            ),
+            values={
+                "start_version": start_version,
+                "end_version": end_version,
+                "module_descriptions": module_descriptions,
+            },
         )
 
         file_name = "modules{}-{}.rst".format(
@@ -717,8 +728,8 @@ class UpgradeAnalysis(models.Model):
             end_version.replace(".", ""),
         )
 
+        os.makedirs(module_coverage_file_folder, exist_ok=True)
         file_path = os.path.join(module_coverage_file_folder, file_name)
-        f = open(file_path, "w+")
-        f.write(rendered_text)
-        f.close()
+        with open(file_path, "w+") as f:
+            f.write(rendered_text)
         return True

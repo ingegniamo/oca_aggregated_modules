@@ -8,6 +8,8 @@ from odoo.addons.scheduler_error_mailer.hooks import post_init_hook
 
 
 class TestSchedulerErrorMailer(BaseCommon):
+    _test_user_groups = ("base.group_system",)
+
     def setUp(self):
         super().setUp()
         self.cron = self.env["ir.cron"].create(
@@ -43,6 +45,8 @@ class TestSchedulerErrorMailer(BaseCommon):
         )
 
     def test_error_mail_recipient(self):
+        template = self.env.ref("scheduler_error_mailer.scheduler_error_mailer")
+        self.assertFalse(template.use_default_to)
         self.cron.user_id.email = "cron-errors@example.com"
         mail_model = self.env["mail.mail"]
         with patch.object(type(mail_model), "send", autospec=True):
