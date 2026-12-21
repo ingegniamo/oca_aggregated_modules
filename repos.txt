@@ -1,15 +1,28 @@
-# <url> <branch> [module1,module2,...]
-# Third field: comma-separated modules to keep; omit it to mirror the whole repo.
-https://github.com/OCA/account-financial-reporting.git          19.0
-https://github.com/OCA/account-financial-tools.git              19.0
-https://github.com/OCA/account-payment.git                      19.0
-https://github.com/OCA/commission.git                           19.0
-https://github.com/OCA/multi-company.git                        19.0
-https://github.com/OCA/partner-contact.git                      19.0
-https://github.com/OCA/product-attribute.git                    19.0
-https://github.com/OCA/reporting-engine.git                     19.0
-https://github.com/OCA/server-tools.git                         19.0
-https://github.com/OCA/server-ux.git                            19.0
-https://github.com/OCA/stock-logistics-warehouse.git            19.0
-https://github.com/OCA/stock-logistics-workflow.git             19.0
-https://github.com/OCA/web.git                                  19.0
+# <url> <branch> [module1,module2,...|*] [folder]
+# Third field: comma-separated modules to keep; * or omitted mirrors the whole repo.
+# Fourth field: folder name, default the repository name (needed when two sources share it).
+https://github.com/OCA/account-financial-reporting.git          20.0
+https://github.com/OCA/account-financial-tools.git              20.0
+https://github.com/OCA/account-payment.git                      20.0
+https://github.com/OCA/commission.git                           20.0
+https://github.com/OCA/multi-company.git                        20.0
+https://github.com/OCA/partner-contact.git                      20.0
+https://github.com/OCA/product-attribute.git                    20.0
+https://github.com/OCA/reporting-engine.git                     20.0
+https://github.com/OCA/server-tools.git                         20.0
+https://github.com/OCA/server-ux.git                            20.0
+https://github.com/OCA/stock-logistics-warehouse.git            20.0
+https://github.com/OCA/stock-logistics-workflow.git             20.0
+https://github.com/OCA/web.git                                  20.0
+# Modules not yet merged on OCA 20.0: migration branches of open OCA pull requests.
+# Replace each line with the OCA repository once its pull request is merged.
+# OCA/account-financial-reporting#1584
+https://github.com/stesi/account-financial-reporting.git        20.0-mig-account_financial_report    account_financial_report     mig-account-financial-reporting
+# OCA/account-financial-tools#2419 (tested fork of the same migration)
+https://github.com/ingegniamo/account-financial-tools-mig.git   20.0                                 account_fiscal_year          mig-account-financial-tools
+# OCA/account-closing#395
+https://github.com/stesi/account-closing.git                    20.0-mig-account_fiscal_year_closing account_fiscal_year_closing  mig-account-closing
+# OCA/mail#349
+https://github.com/danielboven/oca-mail.git                     20.0-mig-mail_send_confirmation      mail_send_confirmation       mig-mail
+# OCA/web#3732
+https://github.com/BADEP/web.git                                20.0-mig-web_favicon                 web_favicon                  mig-web

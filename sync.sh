@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Mirror every repo listed in repos.txt into /<repo name>, one commit per upstream change.
-# repos.txt line: <url> <branch> [module1,module2,...]; the third field keeps only those modules.
+# repos.txt line: <url> <branch> [module1,module2,...|*] [folder]; the third field keeps only those
+# modules (* or omitted = all), the fourth names the folder (default: the repository name).
 # A repo is skipped when its branch head and module list match the last sync (.sync.lock).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -9,11 +10,12 @@ touch "$lock"
 changed=0
 listed=()
 
-while read -r url branch mods _; do
+while read -r url branch mods folder _; do
   [[ -z "${url:-}" || "$url" == \#* ]] && continue
-  name=$(basename "$url" .git)
+  name=${folder:-$(basename "$url" .git)}
   listed+=("$name")
   mods=${mods:-}
+  [[ "$mods" == "*" ]] && mods=""
   head=$(git ls-remote "$url" "refs/heads/$branch" | cut -f1)
   [[ -n "$head" ]] || { echo "branch $branch missing on $url" >&2; exit 1; }
   wanted="$head ${mods:-*}"
