@@ -13,3 +13,4 @@ stock-logistics-workflow 5814e94df86b525acfc2caf879895f6199431928 *
 web 0f357fb18d07b5047465fa2a1045dc0642dcab61 *
 mig-account-financial-reporting 97fcbfa3678406c0deda6c102fc89b48ceb3aad0 account_financial_report
 mig-account-financial-tools 17f81784c2acba9c414471d27980163b8139c212 account_fiscal_year
+mig-account-closing 62ff033ee03819746eb68397403c189c44a2acdd account_fiscal_year_closing
