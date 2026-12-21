@@ -9,7 +9,7 @@ import re
 import uuid
 from io import BytesIO
 
-from psycopg2.errors import InvalidTextRepresentation, ProgrammingError
+from psycopg2 import ProgrammingError
 from psycopg2.sql import SQL
 
 from odoo import api, fields, models, tools
@@ -36,7 +36,10 @@ class SQLRequestMixin(models.AbstractModel):
 
     _sql_request_users_relation = False
 
-    STATE_SELECTION = [("draft", "Draft"), ("sql_valid", "SQL Valid")]
+    STATE_SELECTION = [
+        ("draft", "Draft"),
+        ("sql_valid", "SQL Valid"),
+    ]
 
     PROHIBITED_WORDS = [
         "delete",
@@ -323,7 +326,7 @@ class SQLRequestMixin(models.AbstractModel):
         try:
             query_cr.execute(query)
             res = self._hook_executed_request()
-        except (ProgrammingError, InvalidTextRepresentation) as e:
+        except ProgrammingError as e:
             logger.exception("Failed query: %s", query)
             raise UserError(self.env._("The SQL query is not valid:\n\n %s", e)) from e
         finally:
@@ -346,4 +349,4 @@ class SQLRequestMixin(models.AbstractModel):
     def button_preview_sql_expression(self):
         self.button_validate_sql_expression()
         res = self._execute_sql_request()
-        raise UserError("\n".join(map(lambda x: str(x), res[:100])))
+        raise UserError("\n".join(str(x) for x in res[:100]))
