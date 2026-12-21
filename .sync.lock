@@ -1,6 +1,5 @@
 stock-logistics-workflow e3cab0003d9338e4318f4e8d61936b293d0099b7 *
 web c2ff721b1bf63f9bbfd26758d135653f116ef072 *
-server-ux c3fa728084c68a8611b4bb547783123b8dc6911d *
 stock-logistics-warehouse 5a0ab87dd16760485df39985b5f3928854370f49 *
 account-financial-reporting f8f25b2ad59940ac487eb89869109164e40416ff *
 account-financial-tools 99a21ac8a2f30fe590ba59d61e812dd499d1ce9d *
@@ -11,3 +10,4 @@ partner-contact 9c28e783d89df338a063c55b45d8f22eb5ae2de4 *
 product-attribute d4425c8fd76ea6808de5bd7fca10bca3ec2e043a *
 reporting-engine 945204c0e1efeb1d06138fd10ab61aa661284bf4 *
 server-tools de5fe467f9550712deeadcf9be6736abd5fecfb0 *
+server-ux aaf46cb05ee11e278924a72cdc6dab39c6fa489b *

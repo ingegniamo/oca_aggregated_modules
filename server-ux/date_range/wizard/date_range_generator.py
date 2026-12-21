@@ -129,11 +129,11 @@ class DateRangeGenerator(models.TransientModel):
                     "Please enter an end date, or the number of ranges to generate."
                 )
             )
-        kwargs = dict(
-            freq=int(self.unit_of_time),
-            interval=self.duration_count,
-            dtstart=self.date_start,
-        )
+        kwargs = {
+            "freq": int(self.unit_of_time),
+            "interval": self.duration_count,
+            "dtstart": self.date_start,
+        }
         if self.date_end:
             kwargs["until"] = self.date_end
         else:

@@ -1,28 +1,25 @@
 import {createDateRangeOperators, domainFromTreeDateRange} from "./condition_tree.esm";
+import {providePlugins, usePlugin} from "@odoo/owl";
+import {DateRangePlugin} from "./date_range_plugin.esm";
 import {Domain} from "@web/core/domain";
 import {DomainSelector} from "@web/core/domain_selector/domain_selector";
 import {patch} from "@web/core/utils/patch";
-import {useChildSubEnv} from "@odoo/owl";
-import {useService} from "@web/core/utils/hooks";
 
 const ARCHIVED_DOMAIN = `[("active", "in", [True, False])]`;
 
 patch(DomainSelector.prototype, {
     setup() {
         super.setup();
-        this.orm = useService("orm");
-        this.dateRanges = [];
-        this.dateRangeTypes = [];
-        useChildSubEnv({domain: this});
-        // Loaded before the tree is built (see onPropsUpdated)
-        this.dateRangesLoaded = (async () => {
-            this.dateRanges = await this.orm.call("date.range", "search_read", []);
-            this.dateRangeTypes = await this.orm.call(
-                "date.range.type",
-                "search_read",
-                []
-            );
-        })();
+        providePlugins([DateRangePlugin]);
+        this.dateRangePlugin = usePlugin(DateRangePlugin);
+    },
+
+    get dateRanges() {
+        return this.dateRangePlugin.dateRanges;
+    },
+
+    get dateRangeTypes() {
+        return this.dateRangePlugin.dateRangeTypes;
     },
 
     async onPropsUpdated(p) {
@@ -32,7 +29,7 @@ patch(DomainSelector.prototype, {
         if (this.tree) {
             const [getFieldDef] = await Promise.all([
                 this.treeProcessor.makeGetFieldDef(p.resModel, this.tree),
-                this.dateRangesLoaded,
+                this.dateRangePlugin.loaded,
             ]);
             this.tree = createDateRangeOperators(this.tree, {
                 getFieldDef,

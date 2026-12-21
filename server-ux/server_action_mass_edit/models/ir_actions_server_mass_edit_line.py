@@ -28,7 +28,7 @@ class IrActionsServerMassEditLine(models.Model):
         "ir.model.fields",
         domain=f"""
             [
-                ("name", "not in", {str(MAGIC_FIELDS)}),
+                ("name", "not in", {MAGIC_FIELDS!s}),
                 ("ttype", "not in", ["reference", "function"]),
                 ("model_id", "=", model_id),
                 ("readonly", "!=", True),
@@ -78,7 +78,8 @@ class IrActionsServerMassEditLine(models.Model):
             widget_option = False
             if rec.field_id.ttype == "many2many":
                 widget_option = "many2many_tags"
-            elif rec.field_id.ttype == "binary":
-                if "image" in rec.field_id.name or "logo" in rec.field_id.name:
-                    widget_option = "image"
+            elif rec.field_id.ttype == "binary" and (
+                "image" in rec.field_id.name or "logo" in rec.field_id.name
+            ):
+                widget_option = "image"
             rec.widget_option = widget_option

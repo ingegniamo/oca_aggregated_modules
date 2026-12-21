@@ -4,10 +4,12 @@ import {
     serializeDate,
     serializeDateTime,
 } from "@web/core/l10n/dates";
+import {DateRangePlugin} from "./date_range_plugin.esm";
 import {Select} from "@web/core/tree_editor/tree_editor_components";
 import {TreeEditor} from "@web/core/tree_editor/tree_editor";
 import {patch} from "@web/core/utils/patch";
 import {restoreDateRangeOperators} from "./condition_tree.esm";
+import {useScope} from "@odoo/owl";
 
 function toDateTime(date, type, end) {
     if (type === "date") {
@@ -35,6 +37,8 @@ function fromDateTime(date, type) {
 patch(TreeEditor.prototype, {
     setup() {
         super.setup();
+        // Provided by the DomainSelector; absent when the TreeEditor is used alone
+        this.dateRangePlugin = useScope().pluginManager.getPlugin(DateRangePlugin);
     },
     async onPropsUpdated() {
         const previousTree = this.tree;
@@ -51,11 +55,11 @@ patch(TreeEditor.prototype, {
         ) {
             info.component = Select;
         }
-        if (typeof this.env.domain !== "undefined") {
-            let dateRanges = this.env.domain.dateRanges;
+        if (this.dateRangePlugin) {
+            let dateRanges = this.dateRangePlugin.dateRanges;
             const typeId = Number(String(node.operator).split("daterange_")[1]);
             if (typeId) {
-                dateRanges = this.env.domain.dateRanges.filter(
+                dateRanges = this.dateRangePlugin.dateRanges.filter(
                     (range) => range.type_id[0] === typeId
                 );
             }
@@ -76,8 +80,8 @@ patch(TreeEditor.prototype, {
                         if (!selected) {
                             selected = dateRanges[0];
                             update([
-                                toDateTime(selected.date_end, fieldDef.type, true),
-                                toDateTime(selected.date_start, fieldDef.type),
+                                toDateTime(selected.date_end, fieldDef.type),
+                                toDateTime(selected.date_start, fieldDef.type, true),
                             ]);
                         }
 
@@ -86,8 +90,8 @@ patch(TreeEditor.prototype, {
                             update: (v) => {
                                 const range = dateRanges.find((r) => r.id === v);
                                 update([
-                                    toDateTime(range.date_end, fieldDef.type, true),
-                                    toDateTime(range.date_start, fieldDef.type),
+                                    toDateTime(range.date_end, fieldDef.type),
+                                    toDateTime(range.date_start, fieldDef.type, true),
                                 ]);
                             },
                             value: selected.id,
@@ -125,17 +129,17 @@ patch(TreeEditor.prototype, {
     updateLeafOperator(node, operator) {
         super.updateLeafOperator.apply(this, arguments);
         const fieldDef = this.getFieldDef(node.path);
-        if (typeof this.env.domain !== "undefined") {
-            let dateRanges = this.env.domain.dateRanges.filter(
+        if (this.dateRangePlugin) {
+            let dateRanges = this.dateRangePlugin.dateRanges.filter(
                 (range) => range.type_id[0] === Number(operator.split("daterange_")[1])
             );
             if (!dateRanges.length) {
-                dateRanges = this.env.domain.dateRanges;
+                dateRanges = this.dateRangePlugin.dateRanges;
             }
             if (operator.includes("daterange") && dateRanges) {
                 node.value = [
-                    toDateTime(dateRanges[0].date_end, fieldDef.type, true),
-                    toDateTime(dateRanges[0].date_start, fieldDef.type),
+                    toDateTime(dateRanges[0].date_end, fieldDef.type),
+                    toDateTime(dateRanges[0].date_start, fieldDef.type, true),
                 ];
                 this.notifyChanges();
             }
